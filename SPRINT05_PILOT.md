@@ -17,3 +17,14 @@ Local manual handoff workflow, approved brief version, source hashes, provider l
 
 ## Next gate
 Run actual founder-supervised pilot A on the three product families with GPT and Google AI; compare photographs and workflow time/cost against quality hard-gates. Confirm results before building API integration or automatic layout/caption packaging. Document whether the 5-minute goal is met, including all manual steps. No marketing-performance development.
+
+## Follow-up calibration — existing photos first
+Founder superseded the fresh-photo-first selection: use existing images for initial
+testing and request specific missing views only when QA identifies a gap. Additional
+rope and fabric accessory variants expand test coverage without replacing the
+original three benchmark families. Treat fabric fold, stitching, floral motifs,
+and personalized letter order as mandatory integrity checks. Two initial
+background-edit concept studies were produced outside the local Studio; visual
+fidelity looks close but pixel preservation is not verified, so commercial release
+remains HOLD. No model comparison or end-to-end time measured. Source photographs,
+client-specific variant records and generated derivatives remain private.
