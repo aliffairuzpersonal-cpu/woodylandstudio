@@ -44,3 +44,13 @@ Visual Book /visual-book are distinct read-only summaries; private assets not bu
 See SPRINT04_BLUEPRINT.md for founder decisions and proposed priority tiers.
 This is not a connected AI generator: generation, external cloud storage,
 commercial approval/export, true model costs, authenticated roles and publishing remain pending.
+
+## Sprint 05A — Manual execution pilot
+Open /execution from Workspace. Select a latest approved creative, confirm external
+sharing permission, prepare a pinned prompt/source handoff for GPT or Google AI
+(Lumina challenger is a manual label, not an integration), and execute externally.
+Return actual candidate derivatives via Asset Inbox, link output roles, record
+elapsed time and incremental cost or unknown. Product QA remains independently
+reviewed; all execution packages remain HOLD. See SPRINT05_PILOT.md for the
+founder-approved benchmark and five-minute target. No model calls, paid provider
+integration, automatic design rendering or measured provider benchmark yet.

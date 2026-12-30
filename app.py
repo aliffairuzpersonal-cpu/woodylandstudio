@@ -6,6 +6,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 from prl import ReferenceQA
 from studio import StudioWorkspace
+from execution import ManualExecution
 ROOT=Path(__file__).resolve().parent
 MAX=25*1024*1024
 KINDS={'original','generated','documentary'}
@@ -23,7 +24,7 @@ def suggest(name):
     for word,cat in [('wedding','Experience'),('event','Experience'),('workshop','Making'),('collab','Made Together'),('charm','Product'),('bead','Product'),('cutlery','Product')]:
         if word in n:return cat
     return 'Uncategorized'
-class Store(ReferenceQA,StudioWorkspace):
+class Store(ReferenceQA,StudioWorkspace,ManualExecution):
     def __init__(self,folder):
         self.folder=Path(folder);self.folder.mkdir(parents=True,exist_ok=True)
         self.db=self.folder/'studio.sqlite3'
@@ -38,6 +39,7 @@ class Store(ReferenceQA,StudioWorkspace):
                 UNIQUE(asset_id,revision))""")
             self.init_prl(c)
             self.init_workspace(c)
+            self.init_execution(c)
             for row in [('PRL-BAG-001-V01','Woven cord bag charm','Brown cord, patterned knot','LIMITED','unknown','Full attached bag + clasp close-up'),('PRL-PHONE-001-V01','Metallic braided wrist charm','Grey flower tag, pink letters','LIMITED','unknown','Clean front + attached phone + clasp close-up')]:
                 c.execute('INSERT OR IGNORE INTO refs VALUES(?,?,?,?,?,?)',row)
     def connect(self):
@@ -157,6 +159,8 @@ class Handler(BaseHTTPRequestHandler):
             if p=='/':return self.send(200,(ROOT/'static/studio.html').read_bytes(),'text/html; charset=utf-8')
             if p=='/inbox':return self.send(200,(ROOT/'static/index.html').read_bytes(),'text/html; charset=utf-8')
             if p in ('/brand-book','/visual-book'):return self.send(200,(ROOT/('static'+p+'.html')).read_bytes(),'text/html; charset=utf-8')
+            if p=='/execution':return self.send(200,(ROOT/'static/execution.html').read_bytes(),'text/html; charset=utf-8')
+            if p=='/api/execution':return self.send(200,self.server.store.execution_runs())
             if p=='/api/projects':return self.send(200,self.server.store.projects())
             if p=='/api/campaigns':return self.send(200,self.server.store.campaigns())
             if p=='/references':return self.send(200,(ROOT/'static/references.html').read_bytes(),'text/html; charset=utf-8')
@@ -175,6 +179,9 @@ class Handler(BaseHTTPRequestHandler):
             n=int(self.headers.get('Content-Length','0'))
             if n<=0 or n>MAX*2:raise ValueError('Invalid request size.')
             d=json.loads(self.rfile.read(n));p=urlparse(self.path).path;s=self.server.store
+            if p=='/api/execution':return self.send(200,{'id':s.create_execution(d['project_id'],d['version'],d['provider'],d['mode'],d.get('external_permission',False))})
+            if p=='/api/execution-output':s.add_execution_output(d['run_id'],d['asset_id'],d['role'],d['variant']);return self.send(200,{'ok':True})
+            if p=='/api/execution-metrics':s.record_execution_metrics(d['run_id'],d['seconds'],d.get('cost_idr'),d.get('note',''));return self.send(200,{'ok':True})
             if p=='/api/campaigns':return self.send(200,{'id':s.create_campaign(d['title'],d['start_date'],d['pillar'],d.get('notes',''))})
             if p=='/api/projects':return self.send(200,{'id':s.create_project(d['title'],d['asset_ids'],d['pillar'],d['format'],d['audience'],d['goal'],d.get('facts',''),d.get('campaign_id'),d.get('due',''))})
             if p=='/api/project-revision':return self.send(200,{'version':s.revise_project(d['id'],d['expected_version'],d['concept'],d['caption'])})
