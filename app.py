@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 from prl import ReferenceQA
+from studio import StudioWorkspace
 ROOT=Path(__file__).resolve().parent
 MAX=25*1024*1024
 KINDS={'original','generated','documentary'}
@@ -22,7 +23,7 @@ def suggest(name):
     for word,cat in [('wedding','Experience'),('event','Experience'),('workshop','Making'),('collab','Made Together'),('charm','Product'),('bead','Product'),('cutlery','Product')]:
         if word in n:return cat
     return 'Uncategorized'
-class Store(ReferenceQA):
+class Store(ReferenceQA,StudioWorkspace):
     def __init__(self,folder):
         self.folder=Path(folder);self.folder.mkdir(parents=True,exist_ok=True)
         self.db=self.folder/'studio.sqlite3'
@@ -36,6 +37,7 @@ class Store(ReferenceQA):
                 status TEXT NOT NULL, decision TEXT, created TEXT NOT NULL, decided TEXT,
                 UNIQUE(asset_id,revision))""")
             self.init_prl(c)
+            self.init_workspace(c)
             for row in [('PRL-BAG-001-V01','Woven cord bag charm','Brown cord, patterned knot','LIMITED','unknown','Full attached bag + clasp close-up'),('PRL-PHONE-001-V01','Metallic braided wrist charm','Grey flower tag, pink letters','LIMITED','unknown','Clean front + attached phone + clasp close-up')]:
                 c.execute('INSERT OR IGNORE INTO refs VALUES(?,?,?,?,?,?)',row)
     def connect(self):
@@ -152,7 +154,11 @@ class Handler(BaseHTTPRequestHandler):
         if not self.valid():return self.send(403,{'error':'Local host only.'})
         p=urlparse(self.path).path
         try:
-            if p=='/':return self.send(200,(ROOT/'static/index.html').read_bytes(),'text/html; charset=utf-8')
+            if p=='/':return self.send(200,(ROOT/'static/studio.html').read_bytes(),'text/html; charset=utf-8')
+            if p=='/inbox':return self.send(200,(ROOT/'static/index.html').read_bytes(),'text/html; charset=utf-8')
+            if p in ('/brand-book','/visual-book'):return self.send(200,(ROOT/('static'+p+'.html')).read_bytes(),'text/html; charset=utf-8')
+            if p=='/api/projects':return self.send(200,self.server.store.projects())
+            if p=='/api/campaigns':return self.send(200,self.server.store.campaigns())
             if p=='/references':return self.send(200,(ROOT/'static/references.html').read_bytes(),'text/html; charset=utf-8')
             if p=='/api/prl':return self.send(200,self.server.store.prl_state(parse_qs(urlparse(self.path).query).get('id',[''])[0]))
             if p=='/api/qa-jobs':return self.send(200,self.server.store.qa_jobs())
@@ -169,6 +175,10 @@ class Handler(BaseHTTPRequestHandler):
             n=int(self.headers.get('Content-Length','0'))
             if n<=0 or n>MAX*2:raise ValueError('Invalid request size.')
             d=json.loads(self.rfile.read(n));p=urlparse(self.path).path;s=self.server.store
+            if p=='/api/campaigns':return self.send(200,{'id':s.create_campaign(d['title'],d['start_date'],d['pillar'],d.get('notes',''))})
+            if p=='/api/projects':return self.send(200,{'id':s.create_project(d['title'],d['asset_ids'],d['pillar'],d['format'],d['audience'],d['goal'],d.get('facts',''),d.get('campaign_id'),d.get('due',''))})
+            if p=='/api/project-revision':return self.send(200,{'version':s.revise_project(d['id'],d['expected_version'],d['concept'],d['caption'])})
+            if p=='/api/project-review':return self.send(200,{'status':s.review_project(d['id'],d['version'],d['decision'],d['note'])})
             if p=='/api/prl/profile':s.set_profile(d['ref_id'],d['family_type'],d['name'],d.get('collection',''));return self.send(200,{'ok':True})
             if p=='/api/prl/component':return self.send(200,{'id':s.component(d['ref_id'],d['asset_id'],d['type'],d['name'],d['color'],d.get('material',''),d.get('material_verified',False),d['position'],d['region'],d.get('scope','private'),d.get('note',''),d.get('share',False))})
             if p=='/api/prl/view':s.confirm_view(d['ref_id'],d['asset_id'],d['view'],d['note']);return self.send(200,{'ok':True})

@@ -34,3 +34,13 @@ confirmed source views; versioned lock; contextual host checks; review history
 and two-retry limit. Current approval eligibility is recalculated. This remains
 human-attested QA; no vision/generation model is connected, no automatic merge
 or publishing. See limitations in the validation guide.
+
+## Sprint 04 — Guided creative workspace
+Open / for the new minimal home; /inbox preserves the complete Asset Inbox.
+Select existing assets or upload originals, fill five guided prompts and create a
+local concept/caption template. Save draft revisions and direction-only approval.
+Manually add upcoming campaigns and link projects. Brand Book /brand-book and
+Visual Book /visual-book are distinct read-only summaries; private assets not bundled.
+See SPRINT04_BLUEPRINT.md for founder decisions and proposed priority tiers.
+This is not a connected AI generator: generation, external cloud storage,
+commercial approval/export, true model costs, authenticated roles and publishing remain pending.
