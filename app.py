@@ -3,7 +3,8 @@ import base64, binascii, hashlib, json, os, sqlite3, uuid
 from pathlib import Path
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import urlparse
+from urllib.parse import urlparse, parse_qs
+from prl import ReferenceQA
 ROOT=Path(__file__).resolve().parent
 MAX=25*1024*1024
 KINDS={'original','generated','documentary'}
@@ -21,7 +22,7 @@ def suggest(name):
     for word,cat in [('wedding','Experience'),('event','Experience'),('workshop','Making'),('collab','Made Together'),('charm','Product'),('bead','Product'),('cutlery','Product')]:
         if word in n:return cat
     return 'Uncategorized'
-class Store:
+class Store(ReferenceQA):
     def __init__(self,folder):
         self.folder=Path(folder);self.folder.mkdir(parents=True,exist_ok=True)
         self.db=self.folder/'studio.sqlite3'
@@ -34,6 +35,7 @@ class Store:
                 revision INTEGER NOT NULL, provider TEXT NOT NULL, snapshot TEXT NOT NULL,
                 status TEXT NOT NULL, decision TEXT, created TEXT NOT NULL, decided TEXT,
                 UNIQUE(asset_id,revision))""")
+            self.init_prl(c)
             for row in [('PRL-BAG-001-V01','Woven cord bag charm','Brown cord, patterned knot','LIMITED','unknown','Full attached bag + clasp close-up'),('PRL-PHONE-001-V01','Metallic braided wrist charm','Grey flower tag, pink letters','LIMITED','unknown','Clean front + attached phone + clasp close-up')]:
                 c.execute('INSERT OR IGNORE INTO refs VALUES(?,?,?,?,?,?)',row)
     def connect(self):
@@ -44,7 +46,7 @@ class Store:
         with self.connect() as c:
             out=[]
             for r in c.execute('SELECT * FROM refs ORDER BY id'):
-                d=dict(r);d['registrations']=[json.loads(p['decision']) for p in c.execute("SELECT decision FROM proposals WHERE status='ACCEPTED'") if json.loads(p['decision']).get('reference_id')==r['id']];d['evidence']=[dict(x) for x in c.execute('SELECT e.*,a.name FROM evidence e JOIN assets a ON a.id=e.asset_id WHERE ref_id=?',(r['id'],))];out.append(d)
+                d=dict(r);d['registrations']=[json.loads(p['decision']) for p in c.execute("SELECT decision FROM proposals WHERE status='ACCEPTED'") if json.loads(p['decision']).get('reference_id')==r['id']];d['evidence']=[dict(x) for x in c.execute('SELECT e.*,a.name FROM evidence e JOIN assets a ON a.id=e.asset_id WHERE ref_id=?',(r['id'],))];d['studio_issues'],d['studio_version']=self._ready(c,r['id'],'studio');out.append(d)
             return out
     def ingest(self,name,content,origin,permission,collection=''):
         if not content or len(content)>MAX: raise ValueError('Files must be 1 byte–25 MB.')
@@ -70,6 +72,8 @@ class Store:
             a=c.execute('SELECT * FROM assets WHERE id=?',(aid,)).fetchone()
             if not a or a['origin']!='original' or not a['mime'].startswith('image/'):raise ValueError('Only original photos may be reference evidence.')
             if not c.execute('SELECT id FROM refs WHERE id=?',(rid,)).fetchone():raise ValueError('Reference not found.')
+            profile=c.execute('SELECT collection FROM prl_profiles WHERE ref_id=?',(rid,)).fetchone()
+            if profile and profile['collection']!=a['collection']:raise ValueError('Evidence collection differs from profile.')
             for row in c.execute("SELECT decision FROM proposals WHERE status='ACCEPTED'"):
                 reg=json.loads(row['decision'])
                 if reg.get('reference_id')==rid and reg['source_collection']!=a['collection']:
@@ -149,6 +153,9 @@ class Handler(BaseHTTPRequestHandler):
         p=urlparse(self.path).path
         try:
             if p=='/':return self.send(200,(ROOT/'static/index.html').read_bytes(),'text/html; charset=utf-8')
+            if p=='/references':return self.send(200,(ROOT/'static/references.html').read_bytes(),'text/html; charset=utf-8')
+            if p=='/api/prl':return self.send(200,self.server.store.prl_state(parse_qs(urlparse(self.path).query).get('id',[''])[0]))
+            if p=='/api/qa-jobs':return self.send(200,self.server.store.qa_jobs())
             if p=='/api/assets':return self.send(200,self.server.store.assets())
             if p=='/api/refs':return self.send(200,self.server.store.refs())
             if p=='/api/proposals':return self.send(200,self.server.store.proposals())
@@ -162,6 +169,12 @@ class Handler(BaseHTTPRequestHandler):
             n=int(self.headers.get('Content-Length','0'))
             if n<=0 or n>MAX*2:raise ValueError('Invalid request size.')
             d=json.loads(self.rfile.read(n));p=urlparse(self.path).path;s=self.server.store
+            if p=='/api/prl/profile':s.set_profile(d['ref_id'],d['family_type'],d['name'],d.get('collection',''));return self.send(200,{'ok':True})
+            if p=='/api/prl/component':return self.send(200,{'id':s.component(d['ref_id'],d['asset_id'],d['type'],d['name'],d['color'],d.get('material',''),d.get('material_verified',False),d['position'],d['region'],d.get('scope','private'),d.get('note',''),d.get('share',False))})
+            if p=='/api/prl/view':s.confirm_view(d['ref_id'],d['asset_id'],d['view'],d['note']);return self.send(200,{'ok':True})
+            if p=='/api/prl/lock':return self.send(200,{'version':s.lock_reference(d['ref_id'],d['mode'],d['checks'],d['note'],d.get('host',''))})
+            if p=='/api/qa-job':return self.send(200,{'id':s.create_qa_job(d['ref_id'],d['mode'],d.get('host',''))})
+            if p=='/api/qa-review':return self.send(200,s.qa_review(d['job_id'],d['asset_id'],d['checks'],d['scores'],d['note'],d['decision']))
             if p=='/api/assets':
                 out=s.ingest(d['name'],base64.b64decode(d['data'],validate=True),d['origin'],d['permission'],d.get('collection',''));return self.send(200,out)
             if p=='/api/review':s.review(d['id'],d['category'],d['permission'],d.get('collection',''),d.get('notes',''));return self.send(200,{'ok':True})

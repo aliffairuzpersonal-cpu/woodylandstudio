@@ -24,3 +24,13 @@ The local API now stores immutable proposal snapshots and explicit accept/reject
 
 ### Next implementation checkpoint (proposal)
 Build reference review with explicit source views and ordered component inventory, independent QA and founder approval; preserve LIMITED and HOLD for B4/P02 until the real photos are validated. Add source-collection access control and permission revocation behavior before external integrations. A provider adapter must output the same versioned proposal contract with source references, unknowns and no assumed observations; benchmark before spending. Use this local baseline as the test fixture. No model calls or external services in this sprint.
+
+## Sprint 03 — Product Intelligence & independent QA
+Open /references (or the link in Asset Inbox). New module prl.py creates additive
+tables; existing Sprint 02 records and data remain. Refer to SPRINT03_VALIDATION.md
+for founder decisions and UAT. Manual photo-region annotations with numbered
+markers and local crop previews; ordered records; generic metadata library;
+confirmed source views; versioned lock; contextual host checks; review history
+and two-retry limit. Current approval eligibility is recalculated. This remains
+human-attested QA; no vision/generation model is connected, no automatic merge
+or publishing. See limitations in the validation guide.
