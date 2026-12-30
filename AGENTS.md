@@ -1,0 +1,7 @@
+# Woodyland Studio development rules
+- Product identity and physical attachment are hard QA gates. Unknown/fail blocks commercial approval. Never treat generated concepts as reference evidence. Real documentary allows non-generative retouch only.
+- Raw media immutable; separate derivatives; source provenance, permissions, client-specific collections, content hashes and versions. Family/variant architecture; incremental shared component dictionary; no automatic ambiguous merges.
+- Planning, execution and QA are distinct responsibilities. Human final approval; no automatic publishing; no provider credentials in browser. No new subscriptions/spend without approval.
+- Brand: Whimsical Botanical Editorial, burgundy #6A1F3A, moss #889063, old rose #BB758A, ivory #F9EFE1, espresso #302622. Original wordmark only if supplied; never recreate it. Mature editorial, 40% negative space where appropriate. Minimal text in creative assets.
+- Strategic content pillars World 40%, Making 10%, Experience 30%, Made Together 20%; B2B-first. Preserve founder validated decisions, mark suggestions as proposals and do not silently change the brand.
+- Next sprint: asset intelligence, first rule-based baseline then actual provider adapter with explicit permission, test against identical sources; independent QA. Add tests before claiming functionality. Do not deploy publicly until authentication, access control, upload validation, storage and security review.
